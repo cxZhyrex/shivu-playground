@@ -1,37 +1,76 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shivu's Playground</title>
-<style>
-:root{--accent:#8b5cf6;--bg:#101326;--panel:#1b2040;--ink:#f5f3ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#30305e,var(--bg) 58%);color:var(--ink);font:16px system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
-header{max-width:1050px;margin:auto;padding:28px 20px 8px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
-h1{margin:0;font-size:clamp(28px,5vw,46px)}.sub{color:#c5c2e6;margin:5px 0}
-main{max-width:1050px;margin:18px auto;padding:0 20px 60px;display:grid;grid-template-columns:260px 1fr;gap:18px}
-.panel,.game{background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid #ffffff20;border-radius:20px;padding:20px;box-shadow:0 15px 40px #0003}
-button,select,input{font:inherit;border-radius:12px;border:1px solid #ffffff2a;padding:10px 12px;background:#ffffff12;color:var(--ink)}
-button{cursor:pointer;background:var(--accent);border:0;font-weight:700}button.secondary{background:#ffffff18}button:disabled{opacity:.5;cursor:not-allowed}
-select option{color:#111}label{display:block;margin:12px 0 6px;color:#d8d5f3}.full{width:100%}.score{font-size:30px;font-weight:800;color:#fff}.game{min-height:400px}.game h2{margin-top:0}.choices{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}.big{font-size:24px;padding:16px 22px}.feedback{min-height:28px;color:#ddd7ff;margin-top:12px}.muted{color:#c5c2e6}.tiles{display:grid;grid-template-columns:repeat(4,minmax(55px,1fr));gap:8px;max-width:420px}.tile{height:68px;font-size:24px;background:#ffffff18}.tile.revealed{background:var(--accent)}.doodle{position:fixed;pointer-events:none;opacity:.42;z-index:-1;animation:float 7s ease-in-out infinite;font-size:25px}@keyframes float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-24px) rotate(12deg)}}@media(max-width:720px){main{grid-template-columns:1fr}.game{min-height:360px}}
-</style></head>
-<body>
-<div class="doodle" style="left:7%;top:28%">✦</div><div class="doodle" style="left:88%;top:18%;animation-delay:-2s">♡</div><div class="doodle" style="left:82%;top:78%;animation-delay:-4s">✧</div><div class="doodle" style="left:16%;top:83%;animation-delay:-1s">☻</div>
-<header><div><h1 id="heading">Shivu's Playground 🎮</h1><p class="sub">Tiny games. Big brain energy.</p></div><div class="score">⭐ <span id="score">100</span> pts</div></header>
-<main><aside class="panel"><h3>Customise your arcade</h3>
-<label>Arcade name</label><input id="name" class="full" value="Shivu" maxlength="20">
-<label>Theme</label><select id="theme" class="full"><option value="#8b5cf6">Purple Galaxy</option><option value="#06b6d4">Cyber Blue</option><option value="#ec4899">Bubblegum</option><option value="#22c55e">Pixel Forest</option><option value="#f97316">Sunset</option><option value="#eab308">Golden</option></select>
-<p class="muted">Wrong moves cost points. You can earn them back by winning rounds!</p><button class="secondary full" onclick="resetScore()">Reset points</button></aside>
-<section class="game"><h2>Choose your game</h2><div class="choices"><button onclick="startReflex()">⚡ Reflex Rush</button><button onclick="startMemory()">🧠 Memory Match</button><button onclick="startNumber()">🔢 Number Quest</button></div><div id="play"><p class="muted">Pick a game to start. Your score carries across rounds.</p></div></section></main>
-<script>
-let score=100, target=0, timer=null, first=null, matched=0, deck=[];
-const $=id=>document.getElementById(id);
-function points(n){score=Math.max(0,score+n);$('score').textContent=score}
-function resetScore(){score=100;$('score').textContent=score}
-$('theme').onchange=e=>document.documentElement.style.setProperty('--accent',e.target.value);
-$('name').oninput=e=>$('heading').textContent=(e.target.value.trim()||'My')+"'s Playground 🎮";
-function startReflex(){clearTimeout(timer);$('play').innerHTML='<p>Wait for the button to turn green, then click it as fast as you can.</p><button id="react" class="big secondary" disabled>Wait...</button><div class="feedback" id="msg"></div>';let b=$('react');let delay=1200+Math.random()*2600;timer=setTimeout(()=>{target=Date.now();b.disabled=false;b.style.background='#16a34a';b.textContent='CLICK NOW!'},delay);b.onclick=()=>{if(!target)return;let ms=Date.now()-target;target=0;let gain=Math.max(5,35-Math.floor(ms/20));points(gain);$('msg').textContent=`${ms} ms! +${gain} points. Nice reflexes!`;b.disabled=true};}
-function startMemory(){clearTimeout(timer);let vals=['🍉','🚀','🎧','🐸','🍕','🌙'];deck=[...vals,...vals].sort(()=>Math.random()-.5);first=null;matched=0;$('play').innerHTML='<p>Find all matching pairs. Wrong pair = −5 points.</p><div class="tiles" id="tiles"></div><div class="feedback" id="msg"></div>';deck.forEach((v,i)=>{let b=document.createElement('button');b.className='tile secondary';b.textContent='?';b.onclick=()=>flip(i,b);$('tiles').appendChild(b)})}
-function flip(i,b){if(b.disabled||b.textContent!=='?')return;b.textContent=deck[i];b.classList.add('revealed');if(first===null){first={i,b};return}let a=first;first=null;if(deck[a.i]===deck[i]){a.b.disabled=b.disabled=true;matched++;points(10);if(matched===6)$('msg').textContent='All pairs found! +60 points total! 🎉'}else{points(-5);$('msg').textContent='Not a match: −5 points';setTimeout(()=>{a.b.textContent='?';b.textContent='?';a.b.classList.remove('revealed');b.classList.remove('revealed')},650)}}
-function startNumber(){target=1+Math.floor(Math.random()*10);$('play').innerHTML='<p>I'm thinking of a number from 1 to 10. You have 3 guesses.</p><input id="guess" type="number" min="1" max="10" placeholder="Your guess"><button onclick="guess()">Guess</button><div class="feedback" id="msg"></div>';window.tries=0}
-function guess(){let v=Number($('guess').value);if(v<1||v>10){$('msg').textContent='Enter a number from 1 to 10.';return}window.tries++;if(v===target){points(25);$('msg').textContent='Correct! +25 points 🎉';$('guess').disabled=true}else if(window.tries>=3){points(-20);$('msg').textContent=`Round lost: −20 points. The number was ${target}.`;$('guess').disabled=true}else $('msg').textContent=v<target?'Too low — try again!':'Too high — try again!'}
-</script></body></html>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#100d20">
+  <meta name="description" content="A colourful little arcade full of mini-games, floating doodles, and happy challenges.">
+  <title>Shivu's Playground 🎮</title>
+  <link rel="stylesheet" href="style.css?v=5">
+</head>
+<body data-theme="galaxy">
+  <div class="doodles" aria-hidden="true">
+    <span>✦</span><span>♡</span><span>✧</span><span>🎮</span><span>☻</span>
+    <span>✦</span><span>⚡</span><span>♡</span><span>✧</span><span>★</span><span>🦄</span><span>🍭</span><span>🌈</span><span>🐸</span><span>⭐</span><span>🪄</span><span>🍓</span><span>👾</span>
+  </div>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-icon">✦</span><span id="brandName">Shivu's Playground</span><b>🎮</b></a>
+    <div class="top-actions"><span class="online"><i></i> ARCADE ONLINE</span><button class="icon-btn" id="settingsToggle" aria-label="Open settings">⚙</button></div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-head"><div><small class="eyebrow">YOUR ARCADE</small><h2>Customize</h2></div><button class="icon-btn close-settings" id="settingsClose" aria-label="Close settings">×</button></div>
+      <label class="field-label" for="arcadeName">Arcade name</label>
+      <input id="arcadeName" maxlength="28" value="Shivu's Playground" placeholder="Name your arcade">
+      <div class="field-label">Choose your vibe</div>
+      <div class="themes" id="themes">
+        <button class="theme-choice active" data-theme="galaxy"><i class="swatch galaxy"></i><span>Purple Galaxy</span></button>
+        <button class="theme-choice" data-theme="blue"><i class="swatch blue"></i><span>Cyber Blue</span></button>
+        <button class="theme-choice" data-theme="pink"><i class="swatch pink"></i><span>Bubblegum Pink</span></button>
+        <button class="theme-choice" data-theme="forest"><i class="swatch forest"></i><span>Pixel Forest</span></button>
+        <button class="theme-choice" data-theme="sunset"><i class="swatch sunset"></i><span>Sunset Orange</span></button>
+        <button class="theme-choice" data-theme="gold"><i class="swatch gold"></i><span>Golden Arcade</span></button>
+      </div>
+      <label class="field-label" for="accentColor">Custom accent colour</label>
+      <div class="color-row"><input type="color" id="accentColor" value="#a78bfa"><span>Make it yours ✨</span></div>
+      <div class="sidebar-tip"><span>💡</span><p><b>Pro tip</b><br>Play the fun games to build your high score. Your score stays on this device.</p></div>
+    </aside>
+
+    <section class="content">
+      <section class="hero">
+        <div class="hero-copy"><div class="eyebrow"><span class="spark">✦</span> ✨ THE HAPPY ARCADE ZONE</div>
+          <h1>Ready, player <span>one?</span></h1>
+          <p>Pick a game, collect points, and let the fun begin. Every click is a new adventure!</p>
+          <a href="#games" class="primary-btn">Let’s play! <span>↓</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="gamepad">🎮</div><span class="art-star s1">✦</span><span class="art-star s2">✧</span><span class="art-star s3">★</span></div>
+      </section>
+
+      <section class="stats">
+        <div class="stat-card score-card"><div class="stat-icon">🏆</div><div><small>TOTAL SCORE</small><div class="score-line"><strong id="score">100</strong><span>PTS</span></div></div><button id="resetScore" class="reset-btn" title="Reset score">↻</button></div>
+        <div class="stat-card"><div class="stat-icon">🎯</div><div><small>GAMES PLAYED</small><strong id="gamesPlayed">0</strong></div></div>
+        <div class="stat-card"><div class="stat-icon">🔥</div><div><small>ARCADE RANK</small><strong id="rank">Rookie</strong></div></div>
+      </section>
+
+      <section class="games-section" id="games">
+        <div class="section-heading"><div><div class="eyebrow">🌟 PICK YOUR FUN QUEST</div><h2>Mini games <span>for BIG smiles.</span></h2></div><span class="game-count">03 FUN GAMES</span></div>
+        <div class="game-grid">
+          <article class="game-card" data-game="whack"><div class="card-top"><div class="game-emoji whack-bg">⭐</div><span class="difficulty">SPEEDY FUN</span></div><h3>Whack-a-Star</h3><p>Tap the glowing star as it jumps around. Catch as many as you can before time runs out!</p><div class="card-bottom"><span>🌟 &nbsp;20 sec</span><button class="play-btn" data-open="whack">Play now <b>↗</b></button></div></article>
+          <article class="game-card" data-game="bubble"><div class="card-top"><div class="game-emoji bubble-bg">🫧</div><span class="difficulty">POP PARTY</span></div><h3>Bubble Pop</h3><p>Pop as many colourful bubbles as possible in 20 seconds. Quick fingers win!</p><div class="card-bottom"><span>🎈 &nbsp;20 sec</span><button class="play-btn" data-open="bubble">Play now <b>↗</b></button></div></article>
+          <article class="game-card" data-game="color"><div class="card-top"><div class="game-emoji color-bg">🎨</div><span class="difficulty">COLOUR BRAIN</span></div><h3>Color Dash</h3><p>Read the colour word, then tap the matching colour button. Beat all 10 rounds!</p><div class="card-bottom"><span>🌈 &nbsp;1–2 min</span><button class="play-btn" data-open="color">Play now <b>↗</b></button></div></article>
+        </div>
+      </section>
+
+      <section class="challenge-strip"><div class="challenge-icon">🚀</div><div><small>🎉 HAPPY PLAYER MISSION</small><h3>Play, laugh, and collect sparkly points!</h3><p>Catch stars, pop bubbles, and race through colours to collect points!</p></div><span class="challenge-spark">✦</span></section>
+      <footer>MADE FOR FUN <span>✦</span> POWERED BY YOUR SKILLS <span>✦</span> NO PAY-TO-WIN, JUST PLAY.</footer>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="gameModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="game-modal"><button class="modal-close" id="modalClose" aria-label="Close game">×</button><div class="eyebrow" id="modalEyebrow">ARCADE GAME</div><h2 id="modalTitle">Reflex Rush</h2><p class="modal-instructions" id="modalInstructions"></p><div id="gameArea"></div><div class="game-feedback" id="feedback" aria-live="polite">Let's play!</div></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="script.js?v=5"></script>
+</body>
+</html>
